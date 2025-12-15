@@ -1,0 +1,19 @@
+{
+  "name": "petrol-pump-web-demo",
+  "version": "1.0.0",
+  "description": "Web demo for Petrol Pump Reconciliation System",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8080 || python3 -m http.server 8080 || npx serve .",
+    "deploy": "echo 'Upload index.html to your web hosting service'"
+  },
+  "keywords": [
+    "petrol",
+    "pump",
+    "reconciliation",
+    "fuel",
+    "inventory"
+  ],
+  "author": "Petrol Pump Systems",
+  "license": "MIT"
+}
