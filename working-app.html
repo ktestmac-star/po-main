@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Petrol Pump Reconciliation System - Working App</title>
+    <title>Tracko - Employee Performance & Expense Tracking</title>
     <style>
         * {
             margin: 0;
@@ -242,8 +242,8 @@
         <!-- Login Screen -->
         <div id="loginScreen">
             <div class="header">
-                <h1>🏪 Petrol Pump System</h1>
-                <p>Please login to continue</p>
+                <h1>📊 Tracko</h1>
+                <p>Employee Performance & Expense Tracking</p>
             </div>
             <div class="content">
                 <div class="form-group">
@@ -265,11 +265,42 @@
             </div>
         </div>
         
+        <!-- Machine Selection Screen -->
+        <div id="machineSelectionScreen" class="hidden">
+            <div class="header">
+                <h1 id="greetingHeader">Good Morning, John!</h1>
+                <p>Select Your Machine for Today</p>
+            </div>
+            <div class="content">
+                <div class="form-group">
+                    <label class="form-label">Choose Your Machine</label>
+                    <select class="form-input" id="machineSelect">
+                        <option value="">Select Machine...</option>
+                        <option value="PUMP-01">Pump 01 - Petrol</option>
+                        <option value="PUMP-02">Pump 02 - Diesel</option>
+                        <option value="PUMP-03">Pump 03 - Petrol</option>
+                        <option value="PUMP-04">Pump 04 - CNG</option>
+                        <option value="PUMP-05">Pump 05 - Diesel</option>
+                    </select>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <strong>Daily Machine Assignment</strong><br>
+                    You must select your assigned machine each day before starting work.
+                </div>
+                
+                <div id="machineSelectionAlert"></div>
+                
+                <button class="action-btn" onclick="confirmMachineSelection()">Start Work on Selected Machine</button>
+                <button class="back-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
         <!-- Operator Dashboard -->
         <div id="operatorDashboard" class="hidden">
             <div class="header">
-                <h1>Welcome, John Doe</h1>
-                <p>Operator Dashboard</p>
+                <h1 id="dashboardGreeting">Good Morning, John!</h1>
+                <p id="machineInfo">Machine: PUMP-01 - Petrol</p>
                 <button class="logout-btn" onclick="logout()">Logout</button>
             </div>
             <div class="content">
@@ -282,6 +313,17 @@
                     <div class="shift-detail">Fuel Sold: <span id="fuelSold">-</span></div>
                 </div>
                 
+                <!-- Daily Expenses Section -->
+                <div style="background: #fff3e0; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #ff9800;">
+                    <h3 style="margin-bottom: 10px; color: #e65100;">Today's Expenses</h3>
+                    <div id="expensesList">
+                        <div style="font-size: 14px; color: #666; text-align: center; padding: 20px;">
+                            No expenses recorded today
+                        </div>
+                    </div>
+                    <button class="action-btn" onclick="showExpenseEntry()" style="background: #ff9800; margin-top: 10px;">Add Expense</button>
+                </div>
+
                 <div class="actions">
                     <button class="action-btn" id="startShiftBtn" onclick="showOpeningStock()">Start New Shift</button>
                     <button class="action-btn" id="closingStockBtn" onclick="showClosingStock()" disabled>Record Closing Stock</button>
@@ -338,6 +380,50 @@
             </div>
         </div>
         
+        <!-- Expense Entry Screen -->
+        <div id="expenseEntryScreen" class="hidden">
+            <div class="header">
+                <h1>💰 Add Expense</h1>
+                <p>Record your daily expenses</p>
+            </div>
+            <div class="content">
+                <div class="form-group">
+                    <label class="form-label">Expense Category</label>
+                    <select class="form-input" id="expenseCategory">
+                        <option value="">Select Category...</option>
+                        <option value="fuel">Fuel & Oil</option>
+                        <option value="maintenance">Machine Maintenance</option>
+                        <option value="cleaning">Cleaning Supplies</option>
+                        <option value="office">Office Supplies</option>
+                        <option value="food">Food & Refreshments</option>
+                        <option value="transport">Transportation</option>
+                        <option value="emergency">Emergency Repairs</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" class="form-input" id="expenseAmount" placeholder="Enter amount" step="0.01" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-input" id="expenseDescription" placeholder="Brief description of expense">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Receipt/Bill Number (Optional)</label>
+                    <input type="text" class="form-input" id="expenseReceipt" placeholder="Receipt or bill number">
+                </div>
+                
+                <div id="expenseEntryAlert"></div>
+                
+                <button class="action-btn" onclick="recordExpense()">Record Expense</button>
+                <button class="back-btn" onclick="showOperatorDashboard()">Back</button>
+            </div>
+        </div>
+
         <!-- Cash Reconciliation Screen -->
         <div id="cashReconciliationScreen" class="hidden">
             <div class="header">
@@ -399,6 +485,7 @@
                 <div class="nav-tabs">
                     <button class="nav-tab active" id="overviewTab" onclick="showManagerTab('overview')">Overview</button>
                     <button class="nav-tab" id="alertsTab" onclick="showManagerTab('alerts')">Alerts</button>
+                    <button class="nav-tab" id="performanceTab" onclick="showManagerTab('performance')">Employee Performance</button>
                 </div>
                 
                 <div id="managerOverview">
@@ -456,6 +543,91 @@
                             </div>
                             <div style="margin: 8px 0; color: #666;">Late shift closure - Shift #121</div>
                             <div style="font-size: 12px; color: #999;">12:45 PM today - Approved by Manager</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="managerPerformance" class="hidden">
+                    <div style="margin: 20px 0;">
+                        <h3 style="margin-bottom: 15px; color: #333;">Employee Performance Today</h3>
+                        
+                        <!-- Employee Performance Cards -->
+                        <div style="background: #f8f9fa; border-left: 4px solid #4CAF50; padding: 15px; margin-bottom: 15px; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <strong>John Doe - PUMP-01</strong>
+                                <span style="background: #4CAF50; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px;">EXCELLENT</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Sales Today</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #4CAF50;">₹18,450</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Fuel Sold</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #2196F3;">195.5 L</div>
+                                </div>
+                            </div>
+                            <div style="background: #fff3e0; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                                <div style="font-size: 12px; color: #e65100; margin-bottom: 5px;"><strong>Today's Expenses: ₹285</strong></div>
+                                <div style="font-size: 11px; color: #666;">
+                                    • Cleaning supplies: ₹150<br>
+                                    • Lunch: ₹85<br>
+                                    • Maintenance tools: ₹50
+                                </div>
+                            </div>
+                            <button onclick="viewEmployeeDetails('john')" style="background: #2196F3; color: white; border: none; padding: 6px 12px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-size: 12px;">View Details</button>
+                        </div>
+                        
+                        <div style="background: #f8f9fa; border-left: 4px solid #ff9800; padding: 15px; margin-bottom: 15px; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <strong>Jane Smith - PUMP-02</strong>
+                                <span style="background: #ff9800; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px;">GOOD</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Sales Today</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #4CAF50;">₹15,200</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Fuel Sold</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #2196F3;">160.2 L</div>
+                                </div>
+                            </div>
+                            <div style="background: #fff3e0; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                                <div style="font-size: 12px; color: #e65100; margin-bottom: 5px;"><strong>Today's Expenses: ₹420</strong></div>
+                                <div style="font-size: 11px; color: #666;">
+                                    • Machine oil: ₹200<br>
+                                    • Food: ₹120<br>
+                                    • Transport: ₹100
+                                </div>
+                            </div>
+                            <button onclick="viewEmployeeDetails('jane')" style="background: #2196F3; color: white; border: none; padding: 6px 12px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-size: 12px;">View Details</button>
+                        </div>
+                        
+                        <div style="background: #f8f9fa; border-left: 4px solid #f44336; padding: 15px; margin-bottom: 15px; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <strong>Mike Johnson - PUMP-03</strong>
+                                <span style="background: #f44336; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px;">NEEDS ATTENTION</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Sales Today</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #4CAF50;">₹12,800</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 12px; color: #666;">Fuel Sold</div>
+                                    <div style="font-size: 16px; font-weight: bold; color: #2196F3;">135.0 L</div>
+                                </div>
+                            </div>
+                            <div style="background: #ffebee; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                                <div style="font-size: 12px; color: #c62828; margin-bottom: 5px;"><strong>Today's Expenses: ₹680</strong></div>
+                                <div style="font-size: 11px; color: #666;">
+                                    • Emergency repair: ₹400<br>
+                                    • Food: ₹150<br>
+                                    • Supplies: ₹130
+                                </div>
+                            </div>
+                            <button onclick="viewEmployeeDetails('mike')" style="background: #2196F3; color: white; border: none; padding: 6px 12px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-size: 12px;">View Details</button>
                         </div>
                     </div>
                 </div>
@@ -623,6 +795,8 @@
         // Application State
         let currentUser = null;
         let currentShift = null;
+        let selectedMachine = null;
+        let dailyExpenses = [];
         let appState = {
             openingReading: null,
             closingReading: null,
@@ -630,6 +804,24 @@
             expectedCash: null,
             shiftActive: false
         };
+
+        // Get time-based greeting
+        function getGreeting(name) {
+            const hour = new Date().getHours();
+            let timeGreeting = '';
+            
+            if (hour >= 5 && hour < 12) {
+                timeGreeting = 'Good Morning';
+            } else if (hour >= 12 && hour < 17) {
+                timeGreeting = 'Good Afternoon';
+            } else if (hour >= 17 && hour < 21) {
+                timeGreeting = 'Good Evening';
+            } else {
+                timeGreeting = 'Good Night';
+            }
+            
+            return `${timeGreeting}, ${name}!`;
+        }
 
         // Authentication
         function login() {
@@ -656,7 +848,8 @@
                     } else if (currentUser.role === 'owner') {
                         showOwnerDashboard();
                     } else {
-                        showOperatorDashboard();
+                        // Operators need to select machine first
+                        showMachineSelection();
                     }
                 }, 1000);
             } else {
@@ -667,6 +860,8 @@
         function logout() {
             currentUser = null;
             currentShift = null;
+            selectedMachine = null;
+            dailyExpenses = [];
             appState = {
                 openingReading: null,
                 closingReading: null,
@@ -679,16 +874,121 @@
 
         // Screen Navigation
         function showScreen(screenId) {
-            const screens = ['loginScreen', 'operatorDashboard', 'openingStockScreen', 'closingStockScreen', 'cashReconciliationScreen', 'managerDashboard', 'ownerDashboard'];
+            const screens = ['loginScreen', 'machineSelectionScreen', 'operatorDashboard', 'expenseEntryScreen', 'openingStockScreen', 'closingStockScreen', 'cashReconciliationScreen', 'managerDashboard', 'ownerDashboard'];
             screens.forEach(screen => {
                 document.getElementById(screen).classList.add('hidden');
             });
             document.getElementById(screenId).classList.remove('hidden');
         }
 
+        function showMachineSelection() {
+            const greeting = getGreeting(currentUser.username);
+            document.getElementById('greetingHeader').textContent = greeting;
+            showScreen('machineSelectionScreen');
+        }
+
+        function confirmMachineSelection() {
+            const machineSelect = document.getElementById('machineSelect');
+            selectedMachine = machineSelect.value;
+            
+            if (!selectedMachine) {
+                showAlert('machineSelectionScreen', 'Please select a machine to continue', 'error');
+                return;
+            }
+            
+            showAlert('machineSelectionScreen', `Machine ${selectedMachine} assigned successfully!`, 'success');
+            
+            setTimeout(() => {
+                showOperatorDashboard();
+            }, 1500);
+        }
+
         function showOperatorDashboard() {
+            const greeting = getGreeting(currentUser.username);
+            document.getElementById('dashboardGreeting').textContent = greeting;
+            document.getElementById('machineInfo').textContent = `Machine: ${selectedMachine}`;
             updateOperatorDashboard();
+            updateExpensesList();
             showScreen('operatorDashboard');
+        }
+
+        function showExpenseEntry() {
+            showScreen('expenseEntryScreen');
+        }
+
+        function recordExpense() {
+            const category = document.getElementById('expenseCategory').value;
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const description = document.getElementById('expenseDescription').value;
+            const receipt = document.getElementById('expenseReceipt').value;
+            
+            if (!category || !amount || !description) {
+                showAlert('expenseEntryScreen', 'Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (amount <= 0) {
+                showAlert('expenseEntryScreen', 'Amount must be greater than zero', 'error');
+                return;
+            }
+            
+            const expense = {
+                id: Date.now(),
+                category: category,
+                amount: amount,
+                description: description,
+                receipt: receipt,
+                timestamp: new Date(),
+                employee: currentUser.username,
+                machine: selectedMachine
+            };
+            
+            dailyExpenses.push(expense);
+            
+            // Clear form
+            document.getElementById('expenseCategory').value = '';
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseDescription').value = '';
+            document.getElementById('expenseReceipt').value = '';
+            
+            showAlert('expenseEntryScreen', 'Expense recorded successfully!', 'success');
+            
+            setTimeout(() => {
+                showOperatorDashboard();
+            }, 1500);
+        }
+
+        function updateExpensesList() {
+            const expensesList = document.getElementById('expensesList');
+            
+            if (dailyExpenses.length === 0) {
+                expensesList.innerHTML = '<div style="font-size: 14px; color: #666; text-align: center; padding: 20px;">No expenses recorded today</div>';
+                return;
+            }
+            
+            const totalExpenses = dailyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+            
+            let expensesHtml = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #eee;">
+                    <strong>Total Expenses Today:</strong>
+                    <strong style="color: #e65100;">₹${totalExpenses.toFixed(2)}</strong>
+                </div>
+            `;
+            
+            dailyExpenses.forEach(expense => {
+                expensesHtml += `
+                    <div style="background: white; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #ff9800;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>${expense.category.charAt(0).toUpperCase() + expense.category.slice(1)}</strong>
+                            <span style="font-weight: bold; color: #e65100;">₹${expense.amount.toFixed(2)}</span>
+                        </div>
+                        <div style="font-size: 12px; color: #666; margin-top: 4px;">${expense.description}</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 2px;">${expense.timestamp.toLocaleTimeString()}</div>
+                    </div>
+                `;
+            });
+            
+            expensesList.innerHTML = expensesHtml;
         }
 
         function showManagerDashboard() {
@@ -824,16 +1124,62 @@
             // Update tab buttons
             document.getElementById('overviewTab').classList.remove('active');
             document.getElementById('alertsTab').classList.remove('active');
+            document.getElementById('performanceTab').classList.remove('active');
+            
+            // Hide all content
+            document.getElementById('managerOverview').classList.add('hidden');
+            document.getElementById('managerAlerts').classList.add('hidden');
+            document.getElementById('managerPerformance').classList.add('hidden');
             
             if (tab === 'overview') {
                 document.getElementById('overviewTab').classList.add('active');
                 document.getElementById('managerOverview').classList.remove('hidden');
-                document.getElementById('managerAlerts').classList.add('hidden');
-            } else {
+            } else if (tab === 'alerts') {
                 document.getElementById('alertsTab').classList.add('active');
-                document.getElementById('managerOverview').classList.add('hidden');
                 document.getElementById('managerAlerts').classList.remove('hidden');
+            } else if (tab === 'performance') {
+                document.getElementById('performanceTab').classList.add('active');
+                document.getElementById('managerPerformance').classList.remove('hidden');
             }
+        }
+
+        function viewEmployeeDetails(employeeId) {
+            const employeeData = {
+                'john': {
+                    name: 'John Doe',
+                    machine: 'PUMP-01',
+                    sales: '₹18,450',
+                    fuel: '195.5 L',
+                    expenses: '₹285',
+                    performance: 'Excellent - Consistently high sales with controlled expenses'
+                },
+                'jane': {
+                    name: 'Jane Smith', 
+                    machine: 'PUMP-02',
+                    sales: '₹15,200',
+                    fuel: '160.2 L',
+                    expenses: '₹420',
+                    performance: 'Good - Steady performance, expenses within normal range'
+                },
+                'mike': {
+                    name: 'Mike Johnson',
+                    machine: 'PUMP-03', 
+                    sales: '₹12,800',
+                    fuel: '135.0 L',
+                    expenses: '₹680',
+                    performance: 'Needs Attention - High expenses due to emergency repairs'
+                }
+            };
+            
+            const employee = employeeData[employeeId];
+            
+            alert(`Employee Performance Details:\n\n` +
+                  `Name: ${employee.name}\n` +
+                  `Machine: ${employee.machine}\n` +
+                  `Sales Today: ${employee.sales}\n` +
+                  `Fuel Sold: ${employee.fuel}\n` +
+                  `Expenses: ${employee.expenses}\n\n` +
+                  `Performance: ${employee.performance}`);
         }
 
         function reviewAlert(alertId) {
