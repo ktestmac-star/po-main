@@ -51,8 +51,8 @@ export const LoginScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.content}>
           <View style={styles.header}>
-            <Text style={styles.title}>Petrol Pump</Text>
-            <Text style={styles.subtitle}>Stock & Cash Reconciliation</Text>
+            <Text style={styles.title}>Tracko</Text>
+            <Text style={styles.subtitle}>Employee Performance & Expense Tracking</Text>
           </View>
 
           <View style={styles.form}>

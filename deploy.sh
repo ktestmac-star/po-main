@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# 🚀 Petrol Pump Reconciliation System - Quick Deploy Script
+# 🚀 Tracko - Employee Performance & Expense Tracking System - Quick Deploy Script
 
-echo "🏪 Petrol Pump Reconciliation System - Deployment Script"
-echo "======================================================="
+echo "📊 Tracko - Employee Performance & Expense Tracking System - Deployment Script"
+echo "=============================================================================="
 
 # Colors for output
 RED='\033[0;31m'

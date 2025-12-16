@@ -27,6 +27,7 @@ export enum ShiftStatus {
 export interface User {
   id: string;
   username: string;
+  employee_name: string;
   mobile_number: string;
   role: UserRole;
   petrol_pump_id: string;
@@ -40,6 +41,9 @@ export interface PetrolPump {
   name: string;
   location: string;
   owner_id: string;
+  petrol_pumps: number;
+  diesel_pumps: number;
+  cng_pumps: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -59,6 +63,7 @@ export interface Shift {
   id: string;
   dispenser_id: string;
   operator_id: string;
+  machine_number: string;
   shift_type: ShiftType;
   start_time: Date;
   end_time?: Date;
@@ -71,6 +76,64 @@ export interface Shift {
   cash_used?: number;
   cash_usage_reason?: string;
   status: ShiftStatus;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export enum ExpenseCategory {
+  MAINTENANCE = 'MAINTENANCE',
+  SUPPLIES = 'SUPPLIES',
+  UTILITIES = 'UTILITIES',
+  TRANSPORT = 'TRANSPORT',
+  FOOD = 'FOOD',
+  MISCELLANEOUS = 'MISCELLANEOUS'
+}
+
+export interface Expense {
+  id: string;
+  employee_id: string;
+  category: ExpenseCategory;
+  amount: number;
+  description: string;
+  receipt_url?: string;
+  shift_id?: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface MachineSelection {
+  id: string;
+  employee_id: string;
+  machine_number: string;
+  selected_date: Date;
+  shift_type: ShiftType;
+  created_at: Date;
+}
+
+export interface EmployeePerformance {
+  employee_id: string;
+  employee_name: string;
+  total_sales: number;
+  total_expenses: number;
+  expense_breakdown: { [key in ExpenseCategory]: number };
+  shifts_completed: number;
+  average_sales_per_shift: number;
+  performance_score: number;
+  period_start: Date;
+  period_end: Date;
+}
+
+export interface PumpReading {
+  id: string;
+  pump_number: string;
+  fuel_type: FuelType;
+  current_reading: number;
+  previous_reading: number;
+  reading_date: Date;
+  recorded_by: string;
+  shift_id?: string;
+  is_opening_reading: boolean;
+  is_closing_reading: boolean;
   created_at: Date;
   updated_at: Date;
 }

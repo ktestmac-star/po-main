@@ -121,7 +121,7 @@ export class ValidationUtils {
   static validateForm(
     formData: Record<string, any>,
     rules: FormValidationRules
-  ): ValidationResult & { errors: ValidationError[] } {
+  ): ValidationResult {
     const errors: ValidationError[] = [];
 
     for (const [fieldName, fieldRules] of Object.entries(rules)) {
@@ -135,8 +135,7 @@ export class ValidationUtils {
 
     return {
       isValid: errors.length === 0,
-      errors: errors.map(e => e.message),
-      validationErrors: errors
+      errors: errors.map(e => e.message)
     };
   }
 

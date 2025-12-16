@@ -2,8 +2,11 @@ import { User, UserRole } from '@/types';
 import { LoginCredentials, AuthenticationResult, AuthToken } from '@/types';
 import { ValidationUtils } from '../utils/ValidationUtils';
 import { ErrorHandlingUtils, ErrorType, ErrorSeverity, AppError } from '../utils/ErrorHandlingUtils';
-import { networkRetryService } from './NetworkRetryService';
+
+import { ApiService } from './ApiService';
 import { EventEmitter } from 'events';
+import DeviceInfo from 'react-native-device-info';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface SecurityConfig {
   sessionTimeoutMinutes: number;
@@ -23,15 +26,18 @@ export interface AuthEvent {
 
 export class AuthenticationService extends EventEmitter {
   private static instance: AuthenticationService;
+  private apiService: ApiService;
   private currentUser: User | null = null;
   private currentToken: string | null = null;
   private revokedUsers: Set<string> = new Set(); // Track revoked user IDs
   private activeSessions: Map<string, { userId: string; token: string; timestamp: number }> = new Map(); // Track active sessions
   private securityConfig: SecurityConfig;
   private loginAttempts: Map<string, { count: number; lastAttempt: Date }> = new Map();
+  private readonly CURRENT_USER_KEY = 'current_user';
 
   private constructor() {
     super();
+    this.apiService = ApiService.getInstance();
     this.securityConfig = {
       sessionTimeoutMinutes: 30,
       maxLoginAttempts: 3,
@@ -41,6 +47,9 @@ export class AuthenticationService extends EventEmitter {
     
     // Set up session timeout monitoring
     this.setupSessionMonitoring();
+    
+    // Load stored user data
+    this.loadStoredUser();
   }
 
   static getInstance(): AuthenticationService {
@@ -79,103 +88,96 @@ export class AuthenticationService extends EventEmitter {
       }
     }
 
-    const result = await networkRetryService.executeAuthOperation(async () => {
+    try {
       // Validate username
       const usernameValidation = ValidationUtils.validateUsername(credentials.username);
       if (!usernameValidation.isValid) {
-        throw ErrorHandlingUtils.createError(
-          ErrorType.VALIDATION,
-          'INVALID_USERNAME',
-          usernameValidation.errors.join(', '),
-          `Please enter a valid username: ${usernameValidation.errors.join(', ')}`
-        );
+        throw new Error(`Please enter a valid username: ${usernameValidation.errors.join(', ')}`);
       }
 
       // Validate password
       const passwordValidation = ValidationUtils.validatePassword(credentials.password);
       if (!passwordValidation.isValid) {
-        throw ErrorHandlingUtils.createError(
-          ErrorType.VALIDATION,
-          'INVALID_PASSWORD',
-          passwordValidation.errors.join(', '),
-          `Please enter a valid password: ${passwordValidation.errors.join(', ')}`
-        );
+        throw new Error(`Please enter a valid password: ${passwordValidation.errors.join(', ')}`);
       }
 
-      // TODO: Implement actual authentication logic with backend
-      // For now, this is a placeholder that validates structure
-      const mockUser: User = {
-        id: `user_${Date.now()}`,
-        username: credentials.username.trim(),
-        mobile_number: '1234567890',
-        role: UserRole.OPERATOR,
-        petrol_pump_id: 'pump_1',
-        created_at: new Date(),
-        updated_at: new Date(),
-        is_active: true
+      // Get device info
+      const deviceInfo = {
+        deviceId: await DeviceInfo.getUniqueId(),
+        deviceName: await DeviceInfo.getDeviceName(),
+        platform: await DeviceInfo.getSystemName(),
+        version: await DeviceInfo.getSystemVersion()
       };
 
-      // Check if user access has been revoked
-      if (this.revokedUsers.has(mockUser.id)) {
-        throw ErrorHandlingUtils.createError(
-          ErrorType.AUTHORIZATION,
-          'ACCESS_REVOKED',
-          'User access has been revoked',
-          'Your access has been revoked. Please contact your administrator.',
-          undefined,
-          ErrorSeverity.HIGH
-        );
-      }
-
-      // Check if user is active
-      if (!mockUser.is_active) {
-        throw ErrorHandlingUtils.createError(
-          ErrorType.AUTHORIZATION,
-          'USER_INACTIVE',
-          'User account is inactive',
-          'Your account is currently inactive. Please contact your administrator.',
-          undefined,
-          ErrorSeverity.HIGH
-        );
-      }
-
-      const token = this.generateToken(mockUser);
-      
-      this.currentUser = mockUser;
-      this.currentToken = token;
-
-      // Track active session
-      this.activeSessions.set(token, {
-        userId: mockUser.id,
-        token: token,
-        timestamp: Date.now()
+      // Call API service for authentication
+      const response = await this.apiService.login({
+        username: credentials.username,
+        password: credentials.password,
+        deviceInfo
       });
 
-      return {
-        user: mockUser,
-        token: token
-      };
-    }, 'user authentication');
+      if (response.success && response.data) {
+        const { user, token } = response.data;
+        
+        // Convert API user to internal User type
+        const internalUser: User = {
+          id: user._id,
+          username: user.username,
+          employee_name: user.username, // Use username as employee name for now
+          mobile_number: user.mobileNumber,
+          role: user.role as UserRole,
+          petrol_pump_id: user.petrolPumpId._id || user.petrolPumpId,
+          created_at: new Date(user.createdAt),
+          updated_at: new Date(user.updatedAt),
+          is_active: user.isActive
+        };
 
-    if (result.success) {
-      // Clear login attempts on successful login
-      this.loginAttempts.delete(attemptKey);
+        // Check if user access has been revoked
+        if (this.revokedUsers.has(internalUser.id)) {
+          throw new Error('Your access has been revoked. Please contact your administrator.');
+        }
+
+        // Check if user is active
+        if (!internalUser.is_active) {
+          throw new Error('Your account is currently inactive. Please contact your administrator.');
+        }
+
+        this.currentUser = internalUser;
+        this.currentToken = token;
+
+        // Store user data locally
+        await this.storeUserData(internalUser);
+
+        // Track active session
+        this.activeSessions.set(token, {
+          userId: internalUser.id,
+          token: token,
+          timestamp: Date.now()
+        });
+
+        // Clear login attempts on successful login
+        this.loginAttempts.delete(attemptKey);
+        
+        const event: AuthEvent = {
+          type: 'loginAttempt',
+          userId: internalUser.id,
+          username: credentials.username,
+          success: true,
+          timestamp: new Date()
+        };
+        this.emit('loginAttempt', event);
+        
+        return {
+          success: true,
+          user: internalUser,
+          token: token
+        };
+      } else {
+        throw new Error(response.message || 'Login failed');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       
-      const event: AuthEvent = {
-        type: 'loginAttempt',
-        userId: result.data!.user.id,
-        username: credentials.username,
-        success: true,
-        timestamp: new Date()
-      };
-      this.emit('loginAttempt', event);
-      
-      return {
-        success: true,
-        user: result.data!.user,
-        token: result.data!.token
-      };
-    } else {
       // Track failed login attempt
       const currentAttempts = this.loginAttempts.get(attemptKey) || { count: 0, lastAttempt: new Date() };
       currentAttempts.count++;
@@ -187,13 +189,13 @@ export class AuthenticationService extends EventEmitter {
         username: credentials.username,
         success: false,
         timestamp: new Date(),
-        reason: result.error!.userMessage
+        reason: errorMessage
       };
       this.emit('loginAttempt', event);
       
       return {
         success: false,
-        error: result.error!.userMessage
+        error: errorMessage
       };
     }
   }
@@ -247,11 +249,24 @@ export class AuthenticationService extends EventEmitter {
     return requiredRoles.includes(this.currentUser.role);
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    try {
+      // Call API service to logout
+      if (this.currentToken) {
+        await this.apiService.logout();
+      }
+    } catch (error) {
+      console.error('Logout API call failed:', error);
+      // Continue with local logout even if API call fails
+    }
+
     // Remove from active sessions if token exists
     if (this.currentToken) {
       this.activeSessions.delete(this.currentToken);
     }
+    
+    // Clear stored user data
+    await this.clearStoredUserData();
     
     this.currentUser = null;
     this.currentToken = null;
@@ -389,7 +404,59 @@ export class AuthenticationService extends EventEmitter {
       if (this.currentToken === token) {
         this.currentUser = null;
         this.currentToken = null;
+        this.clearStoredUserData();
       }
     }
+  }
+
+  /**
+   * Store user data locally
+   */
+  private async storeUserData(user: User): Promise<void> {
+    try {
+      await AsyncStorage.setItem(this.CURRENT_USER_KEY, JSON.stringify(user));
+    } catch (error) {
+      console.error('Failed to store user data:', error);
+    }
+  }
+
+  /**
+   * Load stored user data
+   */
+  private async loadStoredUser(): Promise<void> {
+    try {
+      const userData = await AsyncStorage.getItem(this.CURRENT_USER_KEY);
+      if (userData) {
+        const user = JSON.parse(userData);
+        // Verify the user is still authenticated with the API
+        const isAuthenticated = await this.apiService.isAuthenticated();
+        if (isAuthenticated) {
+          this.currentUser = user;
+        } else {
+          await this.clearStoredUserData();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load stored user:', error);
+      await this.clearStoredUserData();
+    }
+  }
+
+  /**
+   * Clear stored user data
+   */
+  private async clearStoredUserData(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(this.CURRENT_USER_KEY);
+    } catch (error) {
+      console.error('Failed to clear stored user data:', error);
+    }
+  }
+
+  /**
+   * Initialize the service (call this on app startup)
+   */
+  public async initialize(): Promise<void> {
+    await this.loadStoredUser();
   }
 }

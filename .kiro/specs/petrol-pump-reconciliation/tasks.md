@@ -39,7 +39,7 @@
   - **Property 4: Data Immutability After Submission**
   - **Validates: Requirements 1.4**
 
-- [ ] 3.2 Write property test for audit trail completeness
+- [x] 3.2 Write property test for audit trail completeness
   - **Property 15: Comprehensive Audit Trail**
   - **Validates: Requirements 6.1, 6.2**
 
@@ -86,7 +86,7 @@
   - Implement cash discrepancy detection and threshold checking
   - _Requirements: 2.3, 2.4, 2.5, 3.1, 3.2_
 
-- [ ] 7.1 Write property test for data storage separation
+- [x] 7.1 Write property test for data storage separation
   - **Property 7: Data Storage Separation**
   - **Validates: Requirements 2.3**
 
@@ -134,7 +134,7 @@
   - Implement system parameter configuration interface
   - _Requirements: 5.2, 5.3, 5.4_
 
-- [ ] 10.1 Write property test for configuration validation
+- [x] 10.1 Write property test for configuration validation
   - **Property 13: Configuration Validation**
   - **Validates: Requirements 5.2, 5.3, 5.4**
 
